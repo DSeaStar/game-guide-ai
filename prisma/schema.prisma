@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Game {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  coverUrl    String?
+  description String?
+  genre       String?
+  platform    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  guides Guide[]
+}
+
+model Guide {
+  id        String   @id @default(cuid())
+  gameId    String
+  title     String
+  content   String   @db.Text
+  version   Int      @default(1)
+  status    String   @default("draft") // draft, published, archived
+  source    String   @default("ai_generated") // ai_generated, user_edited, hybrid
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  game      Game            @relation(fields: [gameId], references: [id])
+  feedbacks GuideFeedback[]
+  versions  GuideVersion[]
+
+  @@index([gameId])
+  @@index([status])
+}
+
+model GuideFeedback {
+  id           String   @id @default(cuid())
+  guideId      String
+  userId       String
+  rangeType    String   // paragraph, section, full
+  startIndex   Int?
+  endIndex     Int?
+  sectionTitle String?
+  feedbackType String   // correction, addition, clarification, deletion, general
+  content      String
+  aiProcessed  Boolean  @default(false)
+  aiResponse   String?  @db.Text
+  aiRevision   String?  @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  guide Guide @relation(fields: [guideId], references: [id])
+
+  @@index([guideId])
+}
+
+model GuideVersion {
+  id            String   @id @default(cuid())
+  guideId       String
+  version       Int
+  content       String   @db.Text
+  changeSummary String
+  triggerReason String
+  createdAt     DateTime @default(now())
+
+  guide Guide @relation(fields: [guideId], references: [id])
+
+  @@index([guideId])
+  @@index([version])
+}
